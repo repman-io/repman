@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Buddy\Repman\Tests\Functional\Controller\OAuth;
 
 use Buddy\Repman\Service\Integration\BitbucketApi;
+use Buddy\Repman\Service\Integration\PrimaryEmailNotFound;
 use Buddy\Repman\Tests\Doubles\BitbucketOAuth;
 use Buddy\Repman\Tests\Doubles\HttpClientStub;
 use Buddy\Repman\Tests\Functional\FunctionalTestCase;
@@ -39,7 +40,8 @@ final class BitbucketControllerTest extends FunctionalTestCase
 
     public function testLoginUserIfAlreadyExist(): void
     {
-        $this->fixtures->createUser($email = 'test@buddy.works');
+        $this->fixtures->createUser($email = 'test@buddy.works', 'secret', ['ROLE_USER'], $confirmToken = 'd3ebf3ad-5a6f-4a2d-9bc4-9d1b1b6c8f0a');
+        $this->fixtures->confirmUserEmail($confirmToken);
 
         $this->client->request('GET', $this->urlTo('auth_bitbucket_start'));
         $params = $this->getQueryParamsFromLastResponse();
@@ -53,6 +55,27 @@ final class BitbucketControllerTest extends FunctionalTestCase
         $this->client->followRedirect();
 
         self::assertStringContainsString('Your account already exists', $this->lastResponseBody());
+    }
+
+    public function testDoNotLoginToExistingAccountWithUnconfirmedEmail(): void
+    {
+        $this->fixtures->createUser($email = 'test@buddy.works');
+
+        $this->client->request('GET', $this->urlTo('auth_bitbucket_start'));
+        $params = $this->getQueryParamsFromLastResponse();
+
+        $this->client->disableReboot();
+        BitbucketOAuth::mockAccessTokenResponse($email, $this->container());
+
+        $this->client->request('GET', $this->urlTo('register_bitbucket_check', ['state' => $params['state'], 'code' => 'secret-token']));
+
+        // somebody may have registered this address with a password of their own
+        self::assertTrue($this->client->getResponse()->isRedirect($this->urlTo('app_login')));
+        $this->client->followRedirect();
+        self::assertStringContainsString('has never been confirmed', $this->lastResponseBody());
+
+        $this->client->request('GET', $this->urlTo('user_profile'));
+        self::assertTrue($this->client->getResponse()->isRedirect());
     }
 
     public function testCreateUserIfNotExists(): void
@@ -86,6 +109,36 @@ final class BitbucketControllerTest extends FunctionalTestCase
         self::assertTrue($this->client->getResponse()->isRedirect($this->urlTo('index')));
         $this->client->followRedirect();
         self::assertStringContainsString('test@buddy.works', $this->lastResponseBody());
+    }
+
+    /**
+     * @dataProvider checkRouteProvider
+     */
+    public function testAccountWithoutVerifiedPrimaryEmailGetsMessageInsteadOfError(string $checkRoute, string $redirectRoute): void
+    {
+        $this->fixtures->createOAuthUser($email = 'test@buddy.works');
+        $this->client->request('GET', $this->urlTo('auth_bitbucket_start'));
+        $params = $this->getQueryParamsFromLastResponse();
+
+        $this->client->disableReboot();
+        BitbucketOAuth::mockAccessTokenResponse($email, $this->container(), new PrimaryEmailNotFound('no verified primary e-mail address'));
+
+        $this->client->request('GET', $this->urlTo($checkRoute, ['state' => $params['state'], 'code' => 'secret-token']));
+
+        self::assertTrue($this->client->getResponse()->isRedirect($this->urlTo($redirectRoute)));
+        $this->client->followRedirect();
+        self::assertStringContainsString('no verified primary e-mail address', $this->lastResponseBody());
+    }
+
+    /**
+     * @return array<string,string[]>
+     */
+    public function checkRouteProvider(): array
+    {
+        return [
+            'login' => ['login_bitbucket_check', 'app_login'],
+            'register' => ['register_bitbucket_check', 'app_register'],
+        ];
     }
 
     public function testDisplayErrorIfSomethingGoesWrongDuringRegister(): void

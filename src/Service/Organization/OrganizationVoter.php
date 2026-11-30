@@ -63,7 +63,13 @@ final class OrganizationVoter extends Voter
                 $subject->attributes->set('organization', $checkOrganization);
             }
 
-            if ($checkOrganization instanceof Organization && $checkOrganization->hasAnonymousAccess()) {
+            // anonymous access opens the read-only pages, it does not make every
+            // logged in user a member of the organization
+            if (
+                $attribute === 'ROLE_ORGANIZATION_ANONYMOUS_USER'
+                && $checkOrganization instanceof Organization
+                && $checkOrganization->hasAnonymousAccess()
+            ) {
                 return true;
             }
 

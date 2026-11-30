@@ -42,7 +42,11 @@ final class GitLabAuthenticator extends OAuthAuthenticator
             throw new CustomUserMessageAuthenticationException($exception->getMessage());
         }
 
-        $user = $this->userProvider->loadUserByIdentifier($gitLabUser->getEmail());
+        if (!UserGuardHelper::isGitLabEmailConfirmed($gitLabUser->toArray())) {
+            throw new CustomUserMessageAuthenticationException('Your GitLab e-mail address is not confirmed.');
+        }
+
+        $user = $this->loadUser($gitLabUser->getEmail());
 
         return new SelfValidatingPassport(new UserBadge($gitLabUser->getEmail(), function () use ($user): UserInterface {
             return $user;

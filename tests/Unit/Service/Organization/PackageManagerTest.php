@@ -74,6 +74,19 @@ final class PackageManagerTest extends TestCase
         );
     }
 
+    public function testReturnNoDistributionFilenameForUnsafePathParts(): void
+    {
+        /** @phpstan-var mixed $storage */
+        $storage = $this->prophesize(Storage::class);
+        $storage->has(Argument::cetera())->shouldNotBeCalled();
+        $storage->filename(Argument::cetera())->shouldNotBeCalled();
+
+        $manager = new PackageManager($storage->reveal(), $this->filesystem);
+
+        self::assertTrue($manager->distFilename('buddy', 'buddy-works/repman', '..', 'ac7dcaf888af2324cd14200769362129c8dd8550', 'zip')->isEmpty());
+        self::assertTrue($manager->distFilename('buddy', 'buddy-works/repman', '1.2.3.0', '../../victim/dist/a/b/1.0.0.0_abc', 'zip')->isEmpty());
+    }
+
     public function testRemoveProvider(): void
     {
         $manager = $this->getManagerWithLocalStorage();

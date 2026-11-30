@@ -9,6 +9,7 @@ use Buddy\Repman\Message\User\CreateOAuthUser;
 use Buddy\Repman\Security\Model\User;
 use Buddy\Repman\Security\UserGuardHelper;
 use Buddy\Repman\Service\Config;
+use Buddy\Repman\Service\Integration\PrimaryEmailNotFound;
 use Http\Client\Exception as HttpException;
 use KnpU\OAuth2ClientBundle\Client\ClientRegistry;
 use KnpU\OAuth2ClientBundle\Exception\OAuth2ClientException;
@@ -56,6 +57,10 @@ abstract class OAuthController extends AbstractController
                 $this->messageBus->dispatch(new CreateOAuthUser($email));
                 $this->addFlash('success', 'Your account has been created. Please create a new organization.');
                 $params['origin'] = $type;
+            } elseif (!$this->guard->isEmailConfirmed($email)) {
+                $this->addFlash('danger', UserGuardHelper::EMAIL_NOT_CONFIRMED);
+
+                return $this->redirectToRoute('app_login');
             } else {
                 $this->addFlash('success', 'Your account already exists. You have been logged in automatically');
             }
@@ -64,7 +69,7 @@ abstract class OAuthController extends AbstractController
             return $this->redirectToRoute('organization_create', $params);
         } catch (OAuth2ClientException $exception) {
             $this->addFlash('danger', 'Authentication failed! Did you authorize our app?');
-        } catch (IdentityProviderException|HttpException $e) {
+        } catch (IdentityProviderException|HttpException|PrimaryEmailNotFound $e) {
             $this->addFlash('danger', $e->getMessage());
         }
 

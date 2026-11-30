@@ -7,6 +7,7 @@ namespace Buddy\Repman\Service\Integration\BitbucketApi;
 use Bitbucket\Client;
 use Bitbucket\ResultPagerInterface;
 use Buddy\Repman\Service\Integration\BitbucketApi;
+use Buddy\Repman\Service\Integration\PrimaryEmailNotFound;
 
 final class RestBitbucketApi implements BitbucketApi
 {
@@ -28,7 +29,7 @@ final class RestBitbucketApi implements BitbucketApi
             }
         }
 
-        throw new \RuntimeException('Primary e-mail not found.');
+        throw new PrimaryEmailNotFound('Your Bitbucket account has no confirmed primary e-mail address.');
     }
 
     /**

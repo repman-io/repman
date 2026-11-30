@@ -13,8 +13,8 @@ proxy_repo_url:
         domain: '%domain%'
         domain_separator: '%domain_separator%'
     requirements:
-        domain: "%domain%"
-        domain_separator: '%domain_separator%'
+        domain: '%domain_pattern%'
+        domain_separator: '%domain_separator_pattern%'
 
 organization_repo_url:
     path: ''
@@ -25,9 +25,9 @@ organization_repo_url:
         sep1: '%organization_separator%'
         sep2: '%domain_separator%'
     requirements:
-        domain: '%domain%'
-        sep1: '%organization_separator%'
-        sep2: '%domain_separator%'
+        domain: '%domain_pattern%'
+        sep1: '%organization_separator_pattern%'
+        sep2: '%domain_separator_pattern%'
 
 login_github_check:
     path: /auth/github/check

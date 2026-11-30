@@ -61,6 +61,31 @@ final class RestGitHubApiTest extends TestCase
         self::assertEquals('test@buddy.works', $this->api->primaryEmail('token'));
     }
 
+    public function testIgnorePrimaryEmailThatIsNotVerified(): void
+    {
+        $currentUser = $this->getMockBuilder(CurrentUser::class)->disableOriginalConstructor()->getMock();
+        $emails = $this->getMockBuilder(Emails::class)->disableOriginalConstructor()->getMock();
+
+        $currentUser->method('emails')->willReturn($emails);
+        $emails->method('all')->willReturn([
+            [
+                'email' => 'victim@buddy.works',
+                'verified' => false,
+                'primary' => true,
+                'visibility' => 'public',
+            ], [
+                'email' => 'octocat@github.com',
+                'verified' => true,
+                'primary' => false,
+                'visibility' => 'public',
+            ],
+        ]);
+        $this->clientMock->method('currentUser')->willReturn($currentUser);
+
+        $this->expectException(\RuntimeException::class);
+        $this->api->primaryEmail('token');
+    }
+
     public function testThrowExceptionWhenPrimaryEmailNotFound(): void
     {
         $currentUser = $this->getMockBuilder(CurrentUser::class)->disableOriginalConstructor()->getMock();

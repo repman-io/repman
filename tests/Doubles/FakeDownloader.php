@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Buddy\Repman\Tests\Doubles;
 
 use Buddy\Repman\Service\Downloader;
+use Buddy\Repman\Service\Downloader\RefusedUrlException;
 use Buddy\Repman\Service\Stream;
 use Munus\Control\Option;
 
@@ -18,6 +19,16 @@ final class FakeDownloader implements Downloader
      */
     private array $content = [];
 
+    /**
+     * @var array<string,string[]>
+     */
+    private array $requests = [];
+
+    /**
+     * @var string[]
+     */
+    private array $refused = [];
+
     public function __construct(string $basePath = __DIR__.'/../Resources')
     {
         $this->basePath = $basePath;
@@ -30,6 +41,12 @@ final class FakeDownloader implements Downloader
      */
     public function getContents(string $url, array $headers = [], callable $notFoundHandler = null): Option
     {
+        $this->requests[$url] = $headers;
+
+        if (in_array($url, $this->refused, true)) {
+            throw new RefusedUrlException(sprintf('%s refused, host is an internal address', $url));
+        }
+
         if (isset($this->content[$url])) {
             return Option::some(Stream::fromString($this->content[$url]['content']));
         }
@@ -78,6 +95,19 @@ final class FakeDownloader implements Downloader
         if (isset($timestamp)) {
             $onFulfilled($timestamp);
         }
+    }
+
+    /**
+     * @return string[]|null headers of the last getContents() call for given URL, null when it was never requested
+     */
+    public function requestHeaders(string $url): ?array
+    {
+        return $this->requests[$url] ?? null;
+    }
+
+    public function refuse(string $url): void
+    {
+        $this->refused[] = $url;
     }
 
     public function addContent(string $url, ?string $content, int $timestamp = null): void

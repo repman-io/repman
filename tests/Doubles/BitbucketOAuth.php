@@ -10,9 +10,11 @@ use Psr\Container\ContainerInterface;
 
 final class BitbucketOAuth
 {
-    public static function mockAccessTokenResponse(string $email, ContainerInterface $container): void
+    public static function mockAccessTokenResponse(string $email, ContainerInterface $container, ?\Throwable $emailException = null): void
     {
-        $container->get(BitbucketApi::class)->setPrimaryEmail($email);
+        $api = $container->get(BitbucketApi::class);
+        $api->setPrimaryEmail($email);
+        $api->setExceptionOnNextCall($emailException);
         $container->get(HttpClientStub::class)->setNextResponses([new Response(200, [], '{"access_token":"e72e16c7e42f292c6912e7710c838347ae178b4a", "scope":"email", "token_type":"bearer"}')]);
     }
 

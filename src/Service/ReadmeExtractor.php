@@ -27,6 +27,8 @@ final class ReadmeExtractor
 
         $this->markdownConverter = new CommonMarkConverter(
             [
+                // the result is printed with |raw on the package page
+                'html_input' => 'strip',
                 'allow_unsafe_links' => false,
                 'external_link' => [
                     'open_in_new_window' => true,

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Buddy\Repman\Security;
 
 use Buddy\Repman\Service\Integration\GitHubApi;
+use Buddy\Repman\Service\Integration\PrimaryEmailNotFound;
 use Github\Exception\ExceptionInterface;
 use KnpU\OAuth2ClientBundle\Client\ClientRegistry;
 use Symfony\Component\HttpFoundation\Request;
@@ -39,11 +40,11 @@ final class GitHubAuthenticator extends OAuthAuthenticator
                 $this->clientRegistry->getClient('github'),
                 $request->attributes->get('_route')
             )->getToken());
-        } catch (ExceptionInterface $exception) {
+        } catch (ExceptionInterface|PrimaryEmailNotFound $exception) {
             throw new CustomUserMessageAuthenticationException($exception->getMessage());
         }
 
-        $user = $this->userProvider->loadUserByIdentifier($email);
+        $user = $this->loadUser($email);
 
         return new SelfValidatingPassport(new UserBadge($email, function () use ($user): UserInterface {
             return $user;

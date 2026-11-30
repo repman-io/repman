@@ -42,7 +42,7 @@ final class ProxyController extends AbstractController
      *     name="packages",
      *     methods={"GET"},
      *     defaults={"domain"="%domain%","domain_separator"="%domain_separator%"},
-     *     requirements={"domain"="%domain%","domain_separator"="%domain_separator%"}
+     *     requirements={"domain"="%domain_pattern%","domain_separator"="%domain_separator_pattern%"}
      * )
      */
     public function packages(Request $request): JsonResponse
@@ -82,7 +82,7 @@ final class ProxyController extends AbstractController
      *     name="package_legacy_metadata",
      *     host="repo{domain_separator}{domain}",
      *     defaults={"domain"="%domain%","domain_separator"="%domain_separator%"},
-     *     requirements={"package"="%package_name_pattern%","domain"="%domain%","domain_separator"="%domain_separator%"},
+     *     requirements={"package"="%package_name_pattern%","domain"="%domain_pattern%","domain_separator"="%domain_separator_pattern%"},
      *     methods={"GET"})
      */
     public function legacyMetadata(string $package, string $hash, Request $request): Response
@@ -113,7 +113,7 @@ final class ProxyController extends AbstractController
      *     name="package_legacy_metadata_lazy",
      *     host="repo{domain_separator}{domain}",
      *     defaults={"domain"="%domain%","domain_separator"="%domain_separator%"},
-     *     requirements={"package"="%package_name_pattern%","domain"="%domain%","domain_separator"="%domain_separator%"},
+     *     requirements={"package"="%package_name_pattern%","domain"="%domain_pattern%","domain_separator"="%domain_separator_pattern%"},
      *     methods={"GET"})
      */
     public function legacyMetadataLazy(string $package, Request $request): Response
@@ -146,7 +146,7 @@ final class ProxyController extends AbstractController
      *     name="providers",
      *     methods={"GET"},
      *     defaults={"domain"="%domain%","domain_separator"="%domain_separator%"},
-     *     requirements={"domain"="%domain%","domain_separator"="%domain_separator%"}
+     *     requirements={"domain"="%domain_pattern%","domain_separator"="%domain_separator_pattern%"}
      * )
      */
     public function providers(string $version, string $hash, Request $request): Response
@@ -177,7 +177,7 @@ final class ProxyController extends AbstractController
      *     name="package_metadata",
      *     host="repo{domain_separator}{domain}",
      *     defaults={"domain"="%domain%","domain_separator"="%domain_separator%"},
-     *     requirements={"package"="%package_name_pattern%","domain"="%domain%","domain_separator"="%domain_separator%"},
+     *     requirements={"package"="%package_name_pattern%","domain"="%domain_pattern%","domain_separator"="%domain_separator_pattern%"},
      *     methods={"GET"})
      */
     public function metadata(string $package, Request $request): Response
@@ -208,7 +208,7 @@ final class ProxyController extends AbstractController
      *     name="package_dist",
      *     host="repo{domain_separator}{domain}",
      *     defaults={"domain"="%domain%","domain_separator"="%domain_separator%"},
-     *     requirements={"package"="%package_name_pattern%","ref"="[a-f0-9]*?","type"="zip|tar","domain"="%domain%","domain_separator"="%domain_separator%"},
+     *     requirements={"package"="%package_name_pattern%","ref"="[a-f0-9]*?","type"="zip|tar","domain"="%domain_pattern%","domain_separator"="%domain_separator_pattern%"},
      *     methods={"GET"})
      */
     public function distribution(string $package, string $version, string $ref, string $type, Request $request): Response
@@ -239,7 +239,7 @@ final class ProxyController extends AbstractController
      *     name="package_downloads",
      *     host="repo{domain_separator}{domain}",
      *     defaults={"domain":"%domain%","domain_separator"="%domain_separator%"},
-     *     requirements={"domain"="%domain%","domain_separator"="%domain_separator%"},
+     *     requirements={"domain"="%domain_pattern%","domain_separator"="%domain_separator_pattern%"},
      *     methods={"POST"})
      */
     public function downloads(Request $request): JsonResponse
