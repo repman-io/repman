@@ -211,25 +211,31 @@ final class ReactDownloaderTest extends TestCase
     /**
      * Not connected to, but not a refusal either: DNS may simply have failed this time,
      * and callers handle a download that did not work.
-     *
-     * @dataProvider unresolvableHostProvider
      */
-    public function testHostThatDoesNotResolveIsFailedDownload(string $url): void
+    public function testHostThatDoesNotResolveIsFailedDownload(): void
     {
-        $url = str_replace('%port%', (string) parse_url($this->server, PHP_URL_PORT), $url);
-
-        self::assertTrue(Option::none()->equals((new ReactDownloader())->getContents($url)));
+        self::assertTrue(Option::none()->equals((new ReactDownloader())->getContents('http://no-such-host.invalid/file')));
     }
 
     /**
-     * @return array<string,string[]>
+     * ip6-localhost is in /etc/hosts of most systems and not in DNS. Where it stands for
+     * ::1 only, the lookup done here finds nothing and the download just fails; where it
+     * also stands for 127.0.0.1, it is found and refused. Either way it is not fetched,
+     * while the system resolver, left to itself, would have connected to the server.
      */
-    public function unresolvableHostProvider(): array
+    public function testNameOnlyTheSystemResolverKnowsIsNotFetched(): void
     {
-        return [
-            'name only /etc/hosts knows, loopback over ipv6' => ['http://ip6-localhost:%port%/file'],
-            'name that does not exist' => ['http://no-such-host.invalid/file'],
-        ];
+        $url = 'http://ip6-localhost:'.parse_url($this->server, PHP_URL_PORT).'/file';
+
+        try {
+            $contents = (new ReactDownloader())->getContents($url);
+        } catch (RefusedUrlException $exception) {
+            self::assertStringContainsString('internal address', $exception->getMessage());
+
+            return;
+        }
+
+        self::assertTrue(Option::none()->equals($contents));
     }
 
     /**
