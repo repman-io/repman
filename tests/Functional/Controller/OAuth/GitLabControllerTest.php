@@ -37,7 +37,8 @@ final class GitLabControllerTest extends FunctionalTestCase
 
     public function testLoginUserIfAlreadyExist(): void
     {
-        $this->fixtures->createUser($email = 'test@buddy.works');
+        $this->fixtures->createUser($email = 'test@buddy.works', 'secret', ['ROLE_USER'], $confirmToken = 'd3ebf3ad-5a6f-4a2d-9bc4-9d1b1b6c8f0a');
+        $this->fixtures->confirmUserEmail($confirmToken);
 
         $this->client->request('GET', $this->urlTo('auth_gitlab_start'));
         $params = $this->getQueryParamsFromLastResponse();
@@ -49,6 +50,25 @@ final class GitLabControllerTest extends FunctionalTestCase
         $this->client->followRedirect();
 
         self::assertStringContainsString('Your account already exists', $this->lastResponseBody());
+    }
+
+    public function testDoNotLoginToExistingAccountWithUnconfirmedEmail(): void
+    {
+        $this->fixtures->createUser($email = 'test@buddy.works');
+
+        $this->client->request('GET', $this->urlTo('auth_gitlab_start'));
+        $params = $this->getQueryParamsFromLastResponse();
+        $this->mockTokenAndUserResponse($email);
+
+        $this->client->request('GET', $this->urlTo('register_gitlab_check', ['state' => $params['state'], 'code' => 'secret-token']));
+
+        // somebody may have registered this address with a password of their own
+        self::assertTrue($this->client->getResponse()->isRedirect($this->urlTo('app_login')));
+        $this->client->followRedirect();
+        self::assertStringContainsString('has never been confirmed', $this->lastResponseBody());
+
+        $this->client->request('GET', $this->urlTo('user_profile'));
+        self::assertTrue($this->client->getResponse()->isRedirect());
     }
 
     public function testCreateUserIfNotExistsExist(): void

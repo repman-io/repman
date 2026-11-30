@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Buddy\Repman\Service\Integration\GitHubApi;
 
 use Buddy\Repman\Service\Integration\GitHubApi;
+use Buddy\Repman\Service\Integration\PrimaryEmailNotFound;
 use Github\AuthMethod;
 use Github\Client;
 use Github\ResultPager;
@@ -22,12 +23,14 @@ final class RestGitHubApi implements GitHubApi
     {
         $this->client->authenticate($accessToken, null, AuthMethod::JWT);
         foreach ($this->client->currentUser()->emails()->all() as $email) {
-            if ($email['primary'] === true) {
+            // the address decides which Repman account gets logged in, so GitHub
+            // must have verified that it belongs to the account holder
+            if ($email['primary'] === true && ($email['verified'] ?? false) === true) {
                 return $email['email'];
             }
         }
 
-        throw new \RuntimeException('Primary e-mail not found.');
+        throw new PrimaryEmailNotFound('Your GitHub account has no verified primary e-mail address.');
     }
 
     /**

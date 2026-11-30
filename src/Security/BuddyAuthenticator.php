@@ -43,7 +43,7 @@ final class BuddyAuthenticator extends OAuthAuthenticator
             throw new CustomUserMessageAuthenticationException($exception->getMessage());
         }
 
-        $user = $this->userProvider->loadUserByIdentifier($email);
+        $user = $this->loadUser($email);
 
         return new SelfValidatingPassport(new UserBadge($email, function () use ($user): UserInterface {
             return $user;

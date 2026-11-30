@@ -8,6 +8,7 @@ use Buddy\Repman\Message\Organization\AddDownload;
 use Buddy\Repman\Query\User\Model\Organization;
 use Buddy\Repman\Query\User\Model\PackageName;
 use Buddy\Repman\Query\User\PackageQuery;
+use Buddy\Repman\Security\Model\Organization as AuthenticatedOrganization;
 use Buddy\Repman\Service\Organization\PackageManager;
 use Sensio\Bundle\FrameworkExtraBundle\Configuration\Cache;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -38,11 +39,13 @@ final class RepoController extends AbstractController
     }
 
     /**
-     * @Route("/packages.json", host="{organization}{sep1}repo{sep2}{domain}", name="repo_packages", methods={"GET"}, defaults={"domain":"%domain%","sep1"="%organization_separator%","sep2"="%domain_separator%"}, requirements={"domain"="%domain%","sep1"="%organization_separator%","sep2"="%domain_separator%"})
+     * @Route("/packages.json", host="{organization}{sep1}repo{sep2}{domain}", name="repo_packages", methods={"GET"}, defaults={"domain":"%domain%","sep1"="%organization_separator%","sep2"="%domain_separator%"}, requirements={"domain"="%domain_pattern%","sep1"="%organization_separator_pattern%","sep2"="%domain_separator_pattern%"})
      * @Cache(public=false)
      */
     public function packages(Request $request, Organization $organization): JsonResponse
     {
+        $this->denyAccessUnlessAuthenticatedFor($organization);
+
         $packageNames = $this->packageQuery->getAllNames($organization->id());
         [$lastModified, $packages] = $this->packageManager->findProviders($organization->alias(), $packageNames);
 
@@ -78,12 +81,14 @@ final class RepoController extends AbstractController
      *     name="repo_package_dist",
      *     host="{organization}{sep1}repo{sep2}{domain}",
      *     defaults={"domain":"%domain%","sep1"="%organization_separator%","sep2"="%domain_separator%"},
-     *     requirements={"package"="%package_name_pattern%","ref"="[a-f0-9]*?","type"="zip|tar","domain"="%domain%","sep1"="%organization_separator%","sep2"="%domain_separator%"},
+     *     requirements={"package"="%package_name_pattern%","ref"="[a-f0-9]*?","type"="zip|tar","domain"="%domain_pattern%","sep1"="%organization_separator_pattern%","sep2"="%domain_separator_pattern%"},
      *     methods={"GET"})
      * @Cache(public=false)
      */
     public function distribution(Organization $organization, string $package, string $version, string $ref, string $type): StreamedResponse
     {
+        $this->denyAccessUnlessAuthenticatedFor($organization);
+
         $filename = $this->packageManager
             ->distFilename($organization->alias(), $package, $version, $ref, $type)
             ->getOrElseThrow(new NotFoundHttpException('This distribution file can not be found or downloaded from origin url.'));
@@ -107,7 +112,7 @@ final class RepoController extends AbstractController
      *     name="repo_package_downloads",
      *     host="{organization}{sep1}repo{sep2}{domain}",
      *     defaults={"domain":"%domain%","sep1"="%organization_separator%","sep2"="%domain_separator%"},
-     *     requirements={"domain"="%domain%","sep1"="%organization_separator%","sep2"="%domain_separator%"},
+     *     requirements={"domain"="%domain_pattern%","sep1"="%organization_separator_pattern%","sep2"="%domain_separator_pattern%"},
      *     methods={"POST"})
      */
     public function downloads(Request $request, Organization $organization): JsonResponse
@@ -146,11 +151,13 @@ final class RepoController extends AbstractController
      *      name="repo_package_provider_v2_dev",
      *      methods={"GET"},
      *      defaults={"domain":"%domain%","sep1"="%organization_separator%","sep2"="%domain_separator%"},
-     *      requirements={"domain"="%domain%","package"="%package_name_pattern%","sep1"="%organization_separator%","sep2"="%domain_separator%"})
+     *      requirements={"domain"="%domain_pattern%","package"="%package_name_pattern%","sep1"="%organization_separator_pattern%","sep2"="%domain_separator_pattern%"})
      * @Cache(public=false)
      */
     public function providerV2Dev(Request $request, Organization $organization, string $package): JsonResponse
     {
+        $this->denyAccessUnlessAuthenticatedFor($organization);
+
         if (($package = preg_replace('/~dev$/', '', $package)) === null) {
             throw new NotFoundHttpException();
         }
@@ -164,11 +171,13 @@ final class RepoController extends AbstractController
      *      name="repo_package_provider_v2",
      *      methods={"GET"},
      *      defaults={"domain":"%domain%","sep1"="%organization_separator%","sep2"="%domain_separator%"},
-     *      requirements={"domain"="%domain%","package"="%package_name_pattern%","sep1"="%organization_separator%","sep2"="%domain_separator%"})
+     *      requirements={"domain"="%domain_pattern%","package"="%package_name_pattern%","sep1"="%organization_separator_pattern%","sep2"="%domain_separator_pattern%"})
      * @Cache(public=false)
      */
     public function providerV2(Request $request, Organization $organization, string $package): JsonResponse
     {
+        $this->denyAccessUnlessAuthenticatedFor($organization);
+
         [$lastModified, $providerData] = $this->packageManager->findProviders(
             $organization->alias(),
             [new PackageName('', $package)]
@@ -185,6 +194,20 @@ final class RepoController extends AbstractController
         $response->isNotModified($request);
 
         return $response;
+    }
+
+    /**
+     * The firewall and access_control rules for the repository are selected by host,
+     * so they must not be the only thing between a request and an organization's
+     * packages: whatever host the route matched on, the caller has to be authenticated
+     * as this very organization (by its token, or anonymously when it allows that).
+     */
+    private function denyAccessUnlessAuthenticatedFor(Organization $organization): void
+    {
+        $user = $this->getUser();
+        if (!$user instanceof AuthenticatedOrganization || $user->getUserIdentifier() !== $organization->alias()) {
+            throw $this->createAccessDeniedException();
+        }
     }
 
     /**

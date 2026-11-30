@@ -6,6 +6,7 @@ namespace Buddy\Repman\Tests\Unit\Service\PackageSynchronizer;
 
 use Buddy\Repman\Repository\PackageRepository;
 use Buddy\Repman\Service\Dist\Storage;
+use Buddy\Repman\Service\Downloader\InternalHosts;
 use Buddy\Repman\Service\Organization\PackageManager;
 use Buddy\Repman\Service\PackageNormalizer;
 use Buddy\Repman\Service\PackageSynchronizer\ComposerPackageSynchronizer;
@@ -36,7 +37,9 @@ final class ReadmeComposerPackageSynchronizerTest extends TestCase
             $this->createMock(PackageRepository::class),
             $fileStorage,
             $this->createMock(UserOAuthTokenRefresher::class),
-            'gitlab.com'
+            'gitlab.com',
+            ['git', 'github', 'gitlab', 'bitbucket', 'artifact', 'path'],
+            new InternalHosts()
         );
         $this->resourcesDir = dirname(__DIR__, 3).'/Resources/';
 

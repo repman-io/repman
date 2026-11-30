@@ -19,6 +19,26 @@ final class Dist
         $this->version = $version;
         $this->ref = $ref;
         $this->format = $format;
+
+        // Every part ends up in a storage path shared by all organizations, and
+        // version, ref and format come from the package author's composer.json.
+        self::assertSafePathPart('organization', $repo, false);
+        self::assertSafePathPart('package name', $package, true);
+        self::assertSafePathPart('version', $this->version(), false);
+        self::assertSafePathPart('reference', $ref, false);
+        self::assertSafePathPart('type', $format, false);
+    }
+
+    private static function assertSafePathPart(string $name, string $value, bool $allowSlash): void
+    {
+        if (
+            strpos($value, '..') !== false
+            || strpos($value, '\\') !== false
+            || strpos($value, "\0") !== false
+            || (!$allowSlash && strpos($value, '/') !== false)
+        ) {
+            throw new \InvalidArgumentException(sprintf('Dist %s "%s" contains characters that are not allowed', $name, $value));
+        }
     }
 
     public function repo(): string

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Buddy\Repman\Service;
 
+use Buddy\Repman\Service\Downloader\RefusedUrlException;
 use Buddy\Repman\Service\Proxy\DistFile;
 use Buddy\Repman\Service\Proxy\Metadata;
 use League\Flysystem\FileNotFoundException;
@@ -47,7 +48,7 @@ final class Proxy
         if (!$this->filesystem->has($path)) {
             foreach ($this->decodeMetadata($package) as $packageData) {
                 if (($packageData['dist']['reference'] ?? '') === $ref) {
-                    $this->filesystem->putStream($path, $this->downloader->getContents($packageData['dist']['url'])
+                    $this->filesystem->putStream($path, $this->fetch($packageData['dist']['url'])
                         ->getOrElseThrow(new \RuntimeException(
                             \sprintf('Failed to download file from %s', $packageData['dist']['url'])))
                     );
@@ -141,7 +142,7 @@ final class Proxy
 
             $path = $this->distPath($package, $lastDist['reference'], $lastDist['type']);
             if ($version === $packageData['version'] && !$this->filesystem->has($path)) {
-                $this->filesystem->writeStream($path, $this->downloader->getContents($lastDist['url'])
+                $this->filesystem->writeStream($path, $this->fetch($lastDist['url'])
                     ->getOrElseThrow(new \RuntimeException(\sprintf('Failed to download file from %s', $lastDist['url'])))
                 );
                 break;
@@ -312,13 +313,28 @@ final class Proxy
     }
 
     /**
+     * An URL the downloader refuses is, for the proxy, a file that could not be fetched
+     * like any other: the next proxy is tried, or the client is told it is not there.
+     *
+     * @return Option<resource>
+     */
+    private function fetch(string $url): Option
+    {
+        try {
+            return $this->downloader->getContents($url);
+        } catch (RefusedUrlException $exception) {
+            return Option::none();
+        }
+    }
+
+    /**
      * @return Option<Metadata>
      */
     private function fetchMetadataLazy(string $url): Option
     {
         $path = $this->metadataPath($url);
         if (!$this->filesystem->has($path)) {
-            $metadata = $this->downloader->getContents($url)->getOrNull();
+            $metadata = $this->fetch($url)->getOrNull();
             if ($metadata === null) {
                 return Option::none();
             }

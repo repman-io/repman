@@ -8,6 +8,8 @@ use Buddy\Repman\Entity\User\OAuthToken;
 use Buddy\Repman\Query\User\Model\Organization;
 use Buddy\Repman\Query\User\UserQuery;
 use Buddy\Repman\Security\Model\User;
+use Buddy\Repman\Security\UserGuardHelper;
+use League\OAuth2\Client\Provider\Exception\IdentityProviderException;
 use League\OAuth2\Client\Token\AccessToken;
 use Omines\OAuth2\Client\Provider\GitlabResourceOwner;
 use Sensio\Bundle\FrameworkExtraBundle\Configuration\IsGranted;
@@ -48,6 +50,9 @@ final class GitLabController extends OAuthController
             function (): string {
                 /** @var GitlabResourceOwner $user */
                 $user = $this->oauth->getClient('gitlab')->fetchUser();
+                if (!UserGuardHelper::isGitLabEmailConfirmed($user->toArray())) {
+                    throw new IdentityProviderException('Your GitLab e-mail address is not confirmed.', 0, []);
+                }
 
                 return $user->getEmail();
             },

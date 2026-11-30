@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Buddy\Repman\Security;
 
+use Buddy\Repman\Security\Model\User;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Security\Core\Authentication\Token\Storage\TokenStorageInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
@@ -12,6 +13,8 @@ use Symfony\Component\Security\Http\Authenticator\Passport\SelfValidatingPasspor
 
 final class UserGuardHelper
 {
+    public const EMAIL_NOT_CONFIRMED = 'An account with this e-mail address already exists, but the address has never been confirmed. Log in with its password and confirm the address, or reset the password first.';
+
     private UserProvider $userProvider;
     private LoginFormAuthenticator $authenticator;
     private TokenStorageInterface $tokenStorage;
@@ -26,6 +29,24 @@ final class UserGuardHelper
     public function userExists(string $email): bool
     {
         return $this->userProvider->emailExist($email);
+    }
+
+    public function isEmailConfirmed(string $email): bool
+    {
+        $user = $this->userProvider->loadUserByIdentifier($email);
+
+        return $user instanceof User && $user->isEmailConfirmed();
+    }
+
+    /**
+     * GitLab reports the primary address of an account also before its owner has
+     * confirmed it (self-hosted instances may not require confirmation at all).
+     *
+     * @param mixed[] $gitLabUser
+     */
+    public static function isGitLabEmailConfirmed(array $gitLabUser): bool
+    {
+        return !array_key_exists('confirmed_at', $gitLabUser) || $gitLabUser['confirmed_at'] !== null;
     }
 
     public function authenticateUser(string $email, Request $request): void

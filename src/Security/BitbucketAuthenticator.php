@@ -6,6 +6,7 @@ namespace Buddy\Repman\Security;
 
 use Bitbucket\Exception\ExceptionInterface;
 use Buddy\Repman\Service\Integration\BitbucketApi;
+use Buddy\Repman\Service\Integration\PrimaryEmailNotFound;
 use KnpU\OAuth2ClientBundle\Client\ClientRegistry;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\Routing\RouterInterface;
@@ -39,11 +40,11 @@ final class BitbucketAuthenticator extends OAuthAuthenticator
                 $this->clientRegistry->getClient('bitbucket'),
                 $request->attributes->get('_route')
             )->getToken());
-        } catch (ExceptionInterface $exception) {
+        } catch (ExceptionInterface|PrimaryEmailNotFound $exception) {
             throw new CustomUserMessageAuthenticationException($exception->getMessage());
         }
 
-        $user = $this->userProvider->loadUserByIdentifier($email);
+        $user = $this->loadUser($email);
 
         return new SelfValidatingPassport(new UserBadge($email, function () use ($user): UserInterface {
             return $user;

@@ -114,7 +114,12 @@ class PackageManager
      */
     public function distFilename(string $organizationAlias, string $package, string $version, string $ref, string $format): Option
     {
-        $dist = new Dist($organizationAlias, $package, $version, $ref, $format);
+        try {
+            $dist = new Dist($organizationAlias, $package, $version, $ref, $format);
+        } catch (\InvalidArgumentException $exception) {
+            return Option::none();
+        }
+
         if (!$this->distStorage->has($dist)) {
             return Option::none();
         }

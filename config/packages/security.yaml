@@ -13,7 +13,10 @@ security:
             pattern: ^/(_(profiler|wdt)|css|images|js)/
             security: false
         repo:
-            host: '([a-z0-9_-]+)\%organization_separator%repo\%domain_separator%(.+)'
+            host: '([a-z0-9_-]+)%organization_separator_pattern%repo%domain_separator_pattern%(.+)'
+            # organization tokens are composer credentials: the API keeps its own
+            # firewall whatever host the request came in on
+            pattern: ^/(?!api(/|$))
             logout: false
             stateless: true
             custom_authenticators:
@@ -25,6 +28,7 @@ security:
             stateless: true
             custom_authenticators:
                 - Buddy\Repman\Security\ApiTokenAuthenticator
+            user_checker: Buddy\Repman\Security\UserChecker
         main:
             lazy: true
             provider: user_provider
@@ -53,7 +57,7 @@ security:
          - { path: ^/organization/.+/package$, roles: ROLE_ORGANIZATION_ANONYMOUS_USER }
          - { path: ^/organization/.+/package/.+/details$, roles: ROLE_ORGANIZATION_ANONYMOUS_USER }
          - { path: ^/organization/.+(/.+)*, roles: ROLE_ORGANIZATION_MEMBER }
-         - { path: ^/downloads, host: '([a-z0-9_-]+)\%organization_separator%repo\%domain_separator%(.+)', roles: IS_AUTHENTICATED_ANONYMOUSLY}
-         - { path: ^/, host: '([a-z0-9_-]+)\%organization_separator%repo\%domain_separator%(.+)', roles: ROLE_ORGANIZATION }
          - { path: ^/api/organization/.+(/.+)*, roles: ROLE_ORGANIZATION_MEMBER }
          - { path: ^/api(?!/doc), roles: ROLE_USER }
+         - { path: ^/downloads, host: '([a-z0-9_-]+)%organization_separator_pattern%repo%domain_separator_pattern%(.+)', roles: IS_AUTHENTICATED_ANONYMOUSLY}
+         - { path: ^/, host: '([a-z0-9_-]+)%organization_separator_pattern%repo%domain_separator_pattern%(.+)', roles: ROLE_ORGANIZATION }

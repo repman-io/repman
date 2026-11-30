@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Buddy\Repman\Command;
 
 use Buddy\Repman\Service\Downloader;
+use Buddy\Repman\Service\Downloader\RefusedUrlException;
 use Buddy\Repman\Service\Proxy\ProxyRegister;
 use Buddy\Repman\Service\Stream;
 use Symfony\Component\Cache\Adapter\AdapterInterface;
@@ -104,10 +105,14 @@ final class ProxySyncReleasesCommand extends Command
 
     private function loadFeed(): \SimpleXMLElement
     {
-        $stream = $this
-            ->downloader
-            ->getContents('https://packagist.org/feeds/releases.rss')
-            ->getOrElse(Stream::fromString(''));
+        try {
+            $stream = $this
+                ->downloader
+                ->getContents('https://packagist.org/feeds/releases.rss')
+                ->getOrElse(Stream::fromString(''));
+        } catch (RefusedUrlException $exception) {
+            $stream = Stream::fromString('');
+        }
 
         $xml = @simplexml_load_string((string) stream_get_contents($stream));
         if ($xml === false) {

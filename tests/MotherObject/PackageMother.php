@@ -30,12 +30,16 @@ final class PackageMother
         return $package;
     }
 
-    public static function withOrganizationAndToken(string $type, string $url, string $organizationAlias): Package
+    /**
+     * @param array<string,mixed> $metadata
+     */
+    public static function withOrganizationAndToken(string $type, string $url, string $organizationAlias, array $metadata = []): Package
     {
         $package = new Package(
             Uuid::uuid4(),
             "$type-oauth",
-            $url
+            $url,
+            $metadata
         );
         $package->setOrganization(new Organization(
             Uuid::uuid4(),

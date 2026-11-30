@@ -10,6 +10,33 @@ On next release:
 - [ ] update src/Kernel.php (REPMAN_VERSION)
 - [ ] update docker-compose.yml (image tags)
 
+## [1.4.1] - 2026-11-30
+### Changed
+- `artifact` and `path` are no longer in the default `APP_ALLOWED_PACKAGE_TYPES`. Both make the worker read
+  directories of the server Repman runs on, so they are now opt-in. The list is also enforced when a package is
+  synchronized, not only when it is added: on an instance that takes the default value, **existing `artifact` and
+  `path` packages stop synchronizing** with `Package type "artifact" is disabled on this instance` (versions
+  downloaded before stay available). To keep using them, set
+  `APP_ALLOWED_PACKAGE_TYPES=git,github,gitlab,bitbucket,subversion,mercurial,pear,artifact,path` - only on an
+  instance where everyone who can create an organization is trusted with read access to the server's files.
+- While `artifact` and `path` are disabled, the repository URL of every other package type has to point to a remote
+  repository (`http(s)`, `ssh`, `git`, `svn`, or the `host:path` form); local paths and `file://` are refused.
+- Downloads are refused when the host is the server itself or a link-local address (cloud metadata services included),
+  also after a redirect. A GitLab or mirror running next to Repman has to be listed in the new
+  `APP_DOWNLOADER_ALLOWED_INTERNAL_HOSTS` (comma separated).
+- The Ansible role no longer enables `artifact` and `path` when `REPMAN_APP_ALLOWED_PACKAGE_TYPES` is not set
+- Signing in with GitHub, GitLab, Bitbucket or Buddy is refused for an existing account whose e-mail address was never
+  confirmed. Such users log in with their password and confirm the address first.
+
+### Security
+- Ignore `dist` blocks that point outside `http(s)` or outside the package's own storage path, and send the OAuth
+  token of an imported package only to the repository it was imported from
+- A package can no longer be renamed (by a change in its repository) into another package of the organization
+- Serve organization repositories only on the configured repository host and only to the organization they belong to
+- Anonymous access to an organization no longer gives logged in users the permissions of its members
+- Remove raw HTML from package readme
+- API tokens of disabled users are refused
+
 ## [1.3.4] - 2021-06-25
 ### Security
 - Upgrade flysystem to 1.1.4 - fix [CVE-2021-32708](https://github.com/thephpleague/flysystem/security/advisories/GHSA-9f46-5r25-5wfm)

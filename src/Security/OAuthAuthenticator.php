@@ -21,6 +21,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Routing\RouterInterface;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
 use Symfony\Component\Security\Core\Exception\AuthenticationException;
+use Symfony\Component\Security\Core\Exception\CustomUserMessageAuthenticationException;
+use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Security\Http\Authenticator\AbstractAuthenticator;
 use Symfony\Component\Security\Http\Util\TargetPathTrait;
 
@@ -31,6 +33,21 @@ abstract class OAuthAuthenticator extends AbstractAuthenticator
     protected ClientRegistry $clientRegistry;
     protected UserProvider $userProvider;
     protected RouterInterface $router;
+
+    /**
+     * The provider vouches for the e-mail address only. An account whose address was
+     * never confirmed may have been registered by somebody else with a password of
+     * their own, waiting for the real owner of the address to be logged into it.
+     */
+    protected function loadUser(string $email): UserInterface
+    {
+        $user = $this->userProvider->loadUserByIdentifier($email);
+        if ($user instanceof Model\User && !$user->isEmailConfirmed()) {
+            throw new CustomUserMessageAuthenticationException(UserGuardHelper::EMAIL_NOT_CONFIRMED);
+        }
+
+        return $user;
+    }
 
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName): Response
     {
